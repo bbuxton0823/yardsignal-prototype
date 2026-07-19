@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import type { Facility } from "../lib/ops-types";
@@ -11,6 +12,9 @@ type YardCanvasProps = {
   onSelectZone: (zoneId: string) => void;
   compact?: boolean;
 };
+
+/** Demo facilities that ship with a simulated aerial capture. */
+const CAPTURE_FACILITIES = new Set(["mesa", "waterloo", "fargo", "wichita", "tucson"]);
 
 const zoneShapes: Record<Facility["zones"][number]["type"], string> = {
   completion: "polygon(0 3%, 94% 0, 100% 88%, 5% 100%)",
@@ -50,14 +54,18 @@ export function YardCanvas({
   onSelectZone,
   compact = false,
 }: YardCanvasProps) {
+  const hasCapture = CAPTURE_FACILITIES.has(facility.id);
+
   return (
     <section
-      className={`yard-canvas-root${compact ? " yard-canvas-root--compact" : ""}`}
+      className={`yard-canvas-root${compact ? " yard-canvas-root--compact" : ""}${hasCapture ? " yard-canvas-root--capture" : ""}`}
       aria-label={`${facility.name} operational zone canvas`}
     >
       <div className="yard-canvas-heading">
         <div>
-          <p className="yard-canvas-kicker">Facility canvas · Stylized site plan</p>
+          <p className="yard-canvas-kicker">
+            {hasCapture ? "Simulated capture · Zone overlay" : "Facility canvas · Stylized site plan"}
+          </p>
           <h2 className="yard-canvas-title">{facility.name}</h2>
           <p className="yard-canvas-location">{facility.location}</p>
         </div>
@@ -68,28 +76,44 @@ export function YardCanvas({
       </div>
 
       <div className="yard-canvas-surface">
-        <div className="yard-canvas-capture-label">DEMO CAPTURE</div>
+        {hasCapture && (
+          <Image
+            className="yard-canvas-photo"
+            src={`/captures/${facility.id}.jpg`}
+            alt={`Simulated aerial capture of ${facility.name} demonstration site`}
+            fill
+            sizes="(max-width: 980px) 100vw, 65vw"
+            unoptimized
+          />
+        )}
+        <div className="yard-canvas-capture-label">
+          {hasCapture ? "SIMULATED CAPTURE · FICTIONAL" : "DEMO DIAGRAM"}
+        </div>
         <div className="yard-canvas-north" aria-hidden="true"><span>N</span></div>
 
-        <div className="yard-canvas-road yard-canvas-road--horizontal" aria-hidden="true">
-          <span /><span /><span /><span /><span /><span />
-        </div>
-        <div className="yard-canvas-road yard-canvas-road--vertical" aria-hidden="true">
-          <span /><span /><span /><span />
-        </div>
-        <div className="yard-canvas-rail" aria-hidden="true"><span /><span /><span /></div>
+        {!hasCapture && (
+          <>
+            <div className="yard-canvas-road yard-canvas-road--horizontal" aria-hidden="true">
+              <span /><span /><span /><span /><span /><span />
+            </div>
+            <div className="yard-canvas-road yard-canvas-road--vertical" aria-hidden="true">
+              <span /><span /><span /><span />
+            </div>
+            <div className="yard-canvas-rail" aria-hidden="true"><span /><span /><span /></div>
 
-        <div className="yard-canvas-building yard-canvas-building--main" aria-hidden="true">
-          <strong>Assembly and final inspection</strong>
-          <small>Primary structure</small>
-          <div className="yard-canvas-loading-bays">
-            {Array.from({ length: 12 }).map((_, index) => <i key={index} />)}
-          </div>
-        </div>
-        <div className="yard-canvas-building yard-canvas-building--service" aria-hidden="true">
-          <strong>Service</strong>
-          <small>Ancillary structure</small>
-        </div>
+            <div className="yard-canvas-building yard-canvas-building--main" aria-hidden="true">
+              <strong>Assembly and final inspection</strong>
+              <small>Primary structure</small>
+              <div className="yard-canvas-loading-bays">
+                {Array.from({ length: 12 }).map((_, index) => <i key={index} />)}
+              </div>
+            </div>
+            <div className="yard-canvas-building yard-canvas-building--service" aria-hidden="true">
+              <strong>Service</strong>
+              <small>Ancillary structure</small>
+            </div>
+          </>
+        )}
 
         <div className="yard-canvas-zones" role="group" aria-label="Selectable operational zones">
           {facility.zones.map((zone, index) => {
@@ -116,11 +140,13 @@ export function YardCanvas({
                   </span>
                   <b>{count}<small> est.</small></b>
                 </span>
-                <span className="yard-canvas-markers" aria-hidden="true">
-                  {Array.from({ length: markerCount }).map((_, markerIndex) => (
-                    <i key={markerIndex}><span /></i>
-                  ))}
-                </span>
+                {!hasCapture && (
+                  <span className="yard-canvas-markers" aria-hidden="true">
+                    {Array.from({ length: markerCount }).map((_, markerIndex) => (
+                      <i key={markerIndex}><span /></i>
+                    ))}
+                  </span>
+                )}
                 {!zone.included && <span className="yard-canvas-exclusion">Excluded from analysis</span>}
               </button>
             );
@@ -129,22 +155,26 @@ export function YardCanvas({
       </div>
 
       <p className="yard-canvas-caption">
-        Select a zone to inspect its current demo count. The canvas is a fictional operational diagram, not satellite imagery.
+        {hasCapture
+          ? "Select a zone to inspect its current demo count. The capture is a simulated fictional scene rendered for this prototype — it is not real satellite imagery."
+          : "Select a zone to inspect its current demo count. The canvas is a fictional operational diagram, not satellite imagery."}
       </p>
 
       <style>{`
         .yard-canvas-root {
-          --yard-canvas-paper: #fcf8ef;
-          --yard-canvas-sand: #ded0b6;
-          --yard-canvas-charcoal: #20231f;
-          --yard-canvas-surface: #44473f;
-          --yard-canvas-rust: #974e32;
-          --yard-canvas-moss: #c7ccb9;
-          --yard-canvas-sky: #c4d3d1;
-          --yard-canvas-quality: #e5bfaa;
+          --yc-ink: oklch(0.26 0.02 75);
+          --yc-mute: oklch(0.52 0.02 80);
+          --yc-faint: oklch(0.64 0.018 82);
+          --yc-paper: oklch(0.984 0.008 95);
+          --yc-line: oklch(0.26 0.02 75 / 0.16);
+          --yc-rust: oklch(0.5 0.125 43);
+          --yc-completion: oklch(0.78 0.14 80);
+          --yc-quality: oklch(0.72 0.13 320);
+          --yc-finished: oklch(0.72 0.13 150);
+          --yc-outbound: oklch(0.72 0.1 215);
           min-width: 0;
-          color: var(--yard-canvas-charcoal);
-          font-family: Arial, Helvetica, sans-serif;
+          color: var(--yc-ink);
+          font-family: "Inter Variable", system-ui, sans-serif;
         }
 
         .yard-canvas-heading {
@@ -152,7 +182,7 @@ export function YardCanvas({
           align-items: end;
           justify-content: space-between;
           gap: 24px;
-          margin-bottom: 12px;
+          margin-bottom: 13px;
         }
 
         .yard-canvas-kicker,
@@ -163,25 +193,26 @@ export function YardCanvas({
         }
 
         .yard-canvas-kicker {
-          color: #6b6d63;
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 0.13em;
+          color: var(--yc-rust);
+          font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+          font-size: 10.5px;
+          font-weight: 600;
+          letter-spacing: 0.18em;
           text-transform: uppercase;
         }
 
         .yard-canvas-title {
-          margin-top: 4px;
-          font-family: Georgia, "Times New Roman", serif;
-          font-size: clamp(22px, 2.4vw, 31px);
-          font-weight: 400;
-          letter-spacing: -0.035em;
+          margin-top: 5px;
+          font-family: "Source Serif 4 Variable", Georgia, serif;
+          font-size: clamp(21px, 2.2vw, 27px);
+          font-weight: 620;
+          letter-spacing: -0.02em;
           line-height: 1.05;
         }
 
         .yard-canvas-location {
           margin-top: 4px;
-          color: #6b6d63;
+          color: var(--yc-mute);
           font-size: 12px;
         }
 
@@ -189,77 +220,98 @@ export function YardCanvas({
           display: flex;
           flex-wrap: wrap;
           justify-content: flex-end;
-          gap: 12px;
-          color: #6b6d63;
-          font-size: 11px;
+          gap: 14px;
+          color: var(--yc-mute);
+          font-size: 10.5px;
+          letter-spacing: 0.06em;
+          text-transform: uppercase;
         }
 
         .yard-canvas-legend span {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 7px;
           white-space: nowrap;
         }
 
         .yard-canvas-legend-zone {
-          width: 12px;
-          height: 12px;
-          border: 2px solid var(--yard-canvas-rust);
-          border-radius: 50%;
+          width: 11px;
+          height: 11px;
+          border: 1.5px solid var(--yc-rust);
+          background: oklch(0.5 0.125 43 / 0.12);
         }
 
         .yard-canvas-legend-unit {
           width: 15px;
           height: 7px;
           border-radius: 2px;
-          background: #44473f;
+          background: var(--yc-ink);
         }
 
         .yard-canvas-surface {
           position: relative;
           min-height: 560px;
           overflow: hidden;
-          border: 1px solid rgba(255, 255, 255, 0.28);
-          background:
-            linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-            var(--yard-canvas-surface);
-          background-size: 36px 36px;
-          box-shadow: 0 18px 48px rgba(51, 43, 29, 0.09);
+          border: 1px solid var(--yc-line);
+          border-radius: 10px;
+          background: oklch(0.93 0.02 88);
+          box-shadow: 0 1px 2px oklch(0.26 0.02 75 / 0.06), 0 16px 40px oklch(0.26 0.02 75 / 0.08);
           isolation: isolate;
         }
 
         .yard-canvas-root--compact .yard-canvas-surface {
-          min-height: 360px;
+          min-height: 380px;
+        }
+
+        /* --- Simulated capture mode --- */
+
+        .yard-canvas-photo {
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .yard-canvas-root--capture .yard-canvas-surface::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          background: linear-gradient(to bottom, oklch(0.26 0.02 75 / 0.16), transparent 26%, transparent 78%, oklch(0.26 0.02 75 / 0.2));
+          pointer-events: none;
         }
 
         .yard-canvas-capture-label {
           position: absolute;
-          z-index: 8;
-          top: 15px;
-          left: 15px;
-          padding: 6px 8px 5px;
-          border: 1px solid rgba(252, 248, 239, 0.55);
-          background: rgba(32, 35, 31, 0.78);
-          color: var(--yard-canvas-paper);
-          font-size: 11px;
-          font-weight: 700;
-          letter-spacing: 0.13em;
+          z-index: 9;
+          top: 16px;
+          left: 16px;
+          padding: 6px 10px;
+          border-radius: 3px;
+          background: oklch(0.26 0.02 75 / 0.82);
+          color: oklch(0.96 0.013 92);
+          font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+          font-size: 9.5px;
+          font-weight: 600;
+          letter-spacing: 0.14em;
         }
 
         .yard-canvas-north {
           position: absolute;
-          z-index: 8;
+          z-index: 9;
           top: 14px;
-          right: 14px;
+          right: 16px;
           display: grid;
           width: 34px;
           height: 34px;
           place-items: center;
-          border: 1px solid rgba(252, 248, 239, 0.48);
+          border: 1px solid oklch(0.96 0.013 92 / 0.7);
           border-radius: 50%;
-          background: rgba(32, 35, 31, 0.82);
-          color: var(--yard-canvas-paper);
+          background: oklch(0.26 0.02 75 / 0.6);
+          color: oklch(0.96 0.013 92);
+          font-family: "JetBrains Mono Variable", ui-monospace, monospace;
           font-size: 10px;
           font-weight: 700;
         }
@@ -269,18 +321,177 @@ export function YardCanvas({
           position: absolute;
           top: -8px;
           border-right: 4px solid transparent;
-          border-bottom: 7px solid var(--yard-canvas-paper);
+          border-bottom: 7px solid oklch(0.96 0.013 92);
           border-left: 4px solid transparent;
+        }
+
+        /* --- Zones on capture --- */
+
+        .yard-canvas-zones {
+          position: absolute;
+          z-index: 4;
+          inset: 0;
+        }
+
+        .yard-canvas-zone {
+          position: absolute;
+          min-width: 86px;
+          min-height: 76px;
+          padding: 10px;
+          overflow: hidden;
+          border: 1.5px solid;
+          cursor: pointer;
+          text-align: left;
+          transform-origin: center;
+          transition: filter 160ms ease, background 160ms ease;
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone[data-zone-type="completion"] {
+          border-color: var(--yc-completion);
+          background: oklch(0.78 0.14 80 / 0.16);
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone[data-zone-type="quality"] {
+          border-color: var(--yc-quality);
+          background: oklch(0.72 0.13 320 / 0.16);
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone[data-zone-type="finished"] {
+          border-color: var(--yc-finished);
+          background: oklch(0.72 0.13 150 / 0.16);
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone[data-zone-type="outbound"] {
+          border-color: var(--yc-outbound);
+          background: oklch(0.72 0.1 215 / 0.16);
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone[data-zone-type="excluded"] {
+          border-color: oklch(0.96 0.013 92 / 0.75);
+          background: repeating-linear-gradient(135deg, oklch(0.26 0.02 75 / 0.24) 0 7px, oklch(0.96 0.013 92 / 0.08) 7px 14px);
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone:hover {
+          filter: brightness(1.12);
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone--selected {
+          filter: brightness(1.16) saturate(1.15);
+          border-width: 2.5px;
+        }
+
+        .yard-canvas-zone-heading {
+          display: flex;
+          align-items: start;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone-heading {
+          position: absolute;
+          top: 8px;
+          right: 8px;
+          left: 8px;
+          padding: 6px 8px;
+          border-radius: 4px;
+          background: oklch(0.26 0.02 75 / 0.78);
+          color: oklch(0.96 0.013 92);
+        }
+
+        .yard-canvas-zone-heading > span > small,
+        .yard-canvas-zone-heading > span > strong {
+          display: block;
+        }
+
+        .yard-canvas-zone-heading small {
+          font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+          font-size: 8.5px;
+          font-weight: 600;
+          letter-spacing: 0.12em;
+          opacity: 0.85;
+          text-transform: uppercase;
+        }
+
+        .yard-canvas-root--capture .yard-canvas-zone-heading strong {
+          margin-top: 2px;
+          font-family: "Inter Variable", system-ui, sans-serif;
+          font-size: 11.5px;
+          font-weight: 600;
+          letter-spacing: 0;
+          line-height: 1.15;
+        }
+
+        .yard-canvas-zone-heading b {
+          display: flex;
+          align-items: baseline;
+          gap: 3px;
+          font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+          font-size: 14px;
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+
+        .yard-canvas-zone-heading b small {
+          font-size: 8px;
+        }
+
+        .yard-canvas-exclusion {
+          position: absolute;
+          right: 10px;
+          bottom: 8px;
+          padding: 3px 7px;
+          border-radius: 3px;
+          background: oklch(0.26 0.02 75 / 0.8);
+          color: oklch(0.96 0.013 92);
+          font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+          font-size: 8.5px;
+          font-weight: 600;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+        }
+
+        .yard-canvas-zone:focus-visible {
+          z-index: 5;
+          outline: 2.5px solid oklch(0.96 0.013 92);
+          outline-offset: 2px;
+        }
+
+        /* --- Stylized fallback plan (no capture) --- */
+
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-surface {
+          background:
+            linear-gradient(oklch(0.26 0.02 75 / 0.045) 1px, transparent 1px),
+            linear-gradient(90deg, oklch(0.26 0.02 75 / 0.045) 1px, transparent 1px),
+            oklch(0.925 0.022 88);
+          background-size: 34px 34px;
+        }
+
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-capture-label {
+          border: 1px solid var(--yc-line);
+          background: var(--yc-paper);
+          color: var(--yc-mute);
+        }
+
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-north {
+          border-color: var(--yc-line);
+          background: var(--yc-paper);
+          color: var(--yc-ink);
+        }
+
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-north::before {
+          border-bottom-color: var(--yc-ink);
         }
 
         .yard-canvas-building {
           position: absolute;
           z-index: 2;
           overflow: hidden;
-          border: 1px solid rgba(252, 248, 239, 0.2);
-          background: #20231f;
-          color: var(--yard-canvas-paper);
-          box-shadow: 0 10px 18px rgba(32, 35, 31, 0.16);
+          border: 1px solid oklch(0.26 0.02 75 / 0.3);
+          border-radius: 6px;
+          background: oklch(0.3 0.02 76);
+          color: oklch(0.96 0.013 92);
+          box-shadow: 0 10px 22px oklch(0.26 0.02 75 / 0.18);
         }
 
         .yard-canvas-building strong,
@@ -289,17 +500,17 @@ export function YardCanvas({
         }
 
         .yard-canvas-building strong {
-          font-family: Georgia, "Times New Roman", serif;
-          font-size: 16px;
-          font-weight: 400;
+          font-family: "Source Serif 4 Variable", Georgia, serif;
+          font-size: 15px;
+          font-weight: 600;
         }
 
         .yard-canvas-building small {
           margin-top: 3px;
-          color: #c7b690;
-          font-size: 10px;
+          color: oklch(0.8 0.02 88);
+          font-size: 9px;
           font-weight: 700;
-          letter-spacing: 0.1em;
+          letter-spacing: 0.12em;
           text-transform: uppercase;
         }
 
@@ -308,7 +519,7 @@ export function YardCanvas({
           left: 20%;
           width: 54%;
           min-height: 94px;
-          padding: 18px 20px 14px;
+          padding: 16px 20px 14px;
         }
 
         .yard-canvas-building--service {
@@ -316,7 +527,7 @@ export function YardCanvas({
           bottom: 8%;
           width: 15%;
           min-height: 66px;
-          padding: 14px;
+          padding: 13px 14px;
         }
 
         .yard-canvas-loading-bays {
@@ -327,8 +538,9 @@ export function YardCanvas({
         }
 
         .yard-canvas-loading-bays i {
-          height: 9px;
-          background: #777362;
+          height: 8px;
+          border-radius: 1.5px;
+          background: oklch(0.8 0.02 88 / 0.5);
         }
 
         .yard-canvas-road {
@@ -336,18 +548,18 @@ export function YardCanvas({
           z-index: 0;
           display: flex;
           justify-content: space-around;
-          background: rgba(32, 35, 31, 0.42);
+          background: oklch(0.26 0.02 75 / 0.12);
         }
 
         .yard-canvas-road span {
-          background: rgba(252, 248, 239, 0.35);
+          background: oklch(0.96 0.013 92 / 0.65);
         }
 
         .yard-canvas-road--horizontal {
           top: 33%;
           left: 0;
           width: 100%;
-          height: 34px;
+          height: 32px;
           align-items: center;
         }
 
@@ -383,104 +595,75 @@ export function YardCanvas({
         }
 
         .yard-canvas-rail span {
-          border-right: 2px solid rgba(222, 208, 182, 0.43);
-          border-left: 2px solid rgba(222, 208, 182, 0.43);
-          background: repeating-linear-gradient(to bottom, transparent 0 9px, rgba(222, 208, 182, 0.28) 10px 12px);
+          border-right: 2px solid oklch(0.26 0.02 75 / 0.25);
+          border-left: 2px solid oklch(0.26 0.02 75 / 0.25);
+          background: repeating-linear-gradient(to bottom, transparent 0 9px, oklch(0.26 0.02 75 / 0.2) 10px 12px);
         }
 
-        .yard-canvas-zones {
-          position: absolute;
-          z-index: 4;
-          inset: 0;
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone {
+          border-color: oklch(0.26 0.02 75 / 0.35);
+          color: var(--yc-ink);
         }
 
-        .yard-canvas-zone {
-          position: absolute;
-          min-width: 86px;
-          min-height: 76px;
-          padding: 15px;
-          overflow: hidden;
-          border: 2px solid rgba(32, 35, 31, 0.32);
-          border-radius: 0;
-          color: var(--yard-canvas-charcoal);
-          cursor: pointer;
-          text-align: left;
-          transform-origin: center;
-          transition: border-color 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone[data-zone-type="completion"] {
+          background: oklch(0.86 0.08 85 / 0.92);
         }
 
-        .yard-canvas-zone[data-zone-type="completion"] { background: rgba(222, 208, 182, 0.94); }
-        .yard-canvas-zone[data-zone-type="quality"] { background: rgba(229, 191, 170, 0.94); }
-        .yard-canvas-zone[data-zone-type="finished"] { background: rgba(199, 204, 185, 0.94); }
-        .yard-canvas-zone[data-zone-type="outbound"] { background: rgba(196, 211, 209, 0.94); }
-        .yard-canvas-zone[data-zone-type="excluded"] {
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone[data-zone-type="quality"] {
+          background: oklch(0.87 0.06 330 / 0.92);
+        }
+
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone[data-zone-type="finished"] {
+          background: oklch(0.87 0.06 150 / 0.92);
+        }
+
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone[data-zone-type="outbound"] {
+          background: oklch(0.86 0.05 220 / 0.92);
+        }
+
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone[data-zone-type="excluded"] {
           background:
-            repeating-linear-gradient(135deg, rgba(32, 35, 31, 0.1) 0 8px, rgba(252, 248, 239, 0.18) 8px 16px),
-            rgba(165, 163, 146, 0.92);
+            repeating-linear-gradient(135deg, oklch(0.26 0.02 75 / 0.08) 0 8px, oklch(0.96 0.013 92 / 0.35) 8px 16px),
+            oklch(0.88 0.015 88 / 0.94);
         }
 
-        .yard-canvas-zone:hover,
-        .yard-canvas-zone--selected {
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone:hover,
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone--selected {
           z-index: 2;
-          border-color: var(--yard-canvas-rust);
-          box-shadow: inset 0 0 0 2px rgba(151, 78, 50, 0.25), 0 10px 22px rgba(32, 35, 31, 0.18);
-          filter: saturate(1.08) brightness(1.03);
+          border-color: var(--yc-rust);
+          border-width: 2.5px;
+          filter: saturate(1.1) brightness(1.02);
         }
 
-        .yard-canvas-zone:focus-visible {
-          z-index: 3;
-          outline: 3px solid var(--yard-canvas-paper);
-          outline-offset: 3px;
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone-heading {
+          padding: 2px;
         }
 
-        .yard-canvas-zone-heading {
-          display: flex;
-          align-items: start;
-          justify-content: space-between;
-          gap: 10px;
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone-heading small {
+          color: var(--yc-mute);
+          font-size: 9px;
+          opacity: 1;
         }
 
-        .yard-canvas-zone-heading > span > small,
-        .yard-canvas-zone-heading > span > strong {
-          display: block;
-        }
-
-        .yard-canvas-zone-heading small {
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.09em;
-          text-transform: uppercase;
-        }
-
-        .yard-canvas-zone-heading strong {
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone-heading strong {
           margin-top: 3px;
-          font-family: Georgia, "Times New Roman", serif;
-          font-size: clamp(13px, 1.5vw, 19px);
-          font-weight: 400;
-          letter-spacing: -0.02em;
-          line-height: 1.02;
+          font-family: "Source Serif 4 Variable", Georgia, serif;
+          font-size: clamp(13px, 1.4vw, 17px);
+          font-weight: 620;
+          letter-spacing: -0.015em;
+          line-height: 1.05;
         }
 
-        .yard-canvas-zone-heading b {
-          display: flex;
-          align-items: baseline;
-          gap: 3px;
-          font-family: Georgia, "Times New Roman", serif;
-          font-size: clamp(16px, 1.8vw, 23px);
-          font-weight: 400;
-          white-space: nowrap;
-        }
-
-        .yard-canvas-zone-heading b small {
-          font-family: Arial, Helvetica, sans-serif;
-          font-size: 10px;
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-zone-heading b {
+          font-size: clamp(16px, 1.7vw, 21px);
+          color: var(--yc-ink);
         }
 
         .yard-canvas-markers {
           display: flex;
           flex-wrap: wrap;
           gap: 9px 7px;
-          margin-top: 20px;
+          margin-top: 18px;
         }
 
         .yard-canvas-markers > i {
@@ -488,7 +671,7 @@ export function YardCanvas({
           width: 21px;
           height: 9px;
           border-radius: 2px;
-          background: rgba(45, 48, 43, 0.8);
+          background: oklch(0.32 0.02 76 / 0.88);
         }
 
         .yard-canvas-markers > i::before,
@@ -499,7 +682,7 @@ export function YardCanvas({
           width: 4px;
           height: 4px;
           border-radius: 50%;
-          background: var(--yard-canvas-charcoal);
+          background: var(--yc-ink);
         }
 
         .yard-canvas-markers > i::before { left: 2px; }
@@ -512,34 +695,27 @@ export function YardCanvas({
           width: 6px;
           height: 4px;
           border-radius: 2px 2px 0 0;
-          background: rgba(45, 48, 43, 0.7);
+          background: oklch(0.32 0.02 76 / 0.7);
         }
 
-        .yard-canvas-exclusion {
-          position: absolute;
-          right: 12px;
-          bottom: 10px;
-          padding: 4px 6px;
-          background: rgba(32, 35, 31, 0.78);
-          color: var(--yard-canvas-paper);
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
+        .yard-canvas-root:not(.yard-canvas-root--capture) .yard-canvas-exclusion {
+          background: oklch(0.3 0.02 76 / 0.85);
         }
 
         .yard-canvas-caption {
-          padding-top: 9px;
-          color: #6b6d63;
+          padding-top: 10px;
+          color: var(--yc-faint);
           font-size: 11px;
         }
+
+        /* --- Compact --- */
 
         .yard-canvas-root--compact .yard-canvas-heading {
           align-items: start;
         }
 
         .yard-canvas-root--compact .yard-canvas-title {
-          font-size: 22px;
+          font-size: 20px;
         }
 
         .yard-canvas-root--compact .yard-canvas-building--main {
@@ -547,15 +723,13 @@ export function YardCanvas({
           padding: 12px 14px;
         }
 
-        .yard-canvas-root--compact .yard-canvas-building strong,
-        .yard-canvas-root--compact .yard-canvas-zone-heading strong {
+        .yard-canvas-root--compact .yard-canvas-building strong {
           font-size: 12px;
         }
 
         .yard-canvas-root--compact .yard-canvas-zone {
           min-width: 64px;
           min-height: 58px;
-          padding: 10px;
         }
 
         .yard-canvas-root--compact .yard-canvas-markers {
@@ -584,20 +758,21 @@ export function YardCanvas({
           }
 
           .yard-canvas-zone {
-            min-width: 70px;
-            min-height: 62px;
-            padding: 10px;
+            min-width: 66px;
+            min-height: 56px;
+          }
+
+          .yard-canvas-root--capture .yard-canvas-zone-heading {
+            top: 4px;
+            right: 4px;
+            left: 4px;
+            padding: 4px 6px;
           }
 
           .yard-canvas-zone-heading > span > small,
           .yard-canvas-zone-heading b small,
           .yard-canvas-markers {
             display: none;
-          }
-
-          .yard-canvas-zone-heading {
-            display: grid;
-            gap: 4px;
           }
 
           .yard-canvas-building--service,
@@ -607,7 +782,9 @@ export function YardCanvas({
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .yard-canvas-zone { transition: none; }
+          .yard-canvas-zone {
+            transition: none;
+          }
         }
       `}</style>
     </section>

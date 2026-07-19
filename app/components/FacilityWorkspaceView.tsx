@@ -11,6 +11,7 @@ import {
   isObservationReviewable,
 } from "../lib/ops-helpers";
 import { StatusTag } from "./StatusTag";
+import { TrendChart } from "./TrendChart";
 import { YardCanvas } from "./YardCanvas";
 
 type WorkspaceTab = "overview" | "zones" | "observations" | "signals" | "provenance";
@@ -39,7 +40,6 @@ export function FacilityWorkspaceView({ facility, state, onBack, onNavigate, onU
   const acquisitions = state.acquisitions.filter((item) => item.facilityId === facility.id);
   const observations = state.observations.filter((item) => item.facilityId === facility.id);
   const signals = state.signals.filter((item) => item.facilityId === facility.id);
-  const maxTrend = Math.max(...facility.trend.map((point) => point.count), 1);
   const latestObservation = observations.at(0);
   const latestAcquisition = latestObservation
     ? acquisitions.find((item) => item.id === latestObservation.acquisitionId)
@@ -85,12 +85,8 @@ export function FacilityWorkspaceView({ facility, state, onBack, onNavigate, onU
             <YardCanvas facility={facility} selectedZoneId={selectedZoneId} counts={selectedCounts} onSelectZone={setSelectedZoneId} />
             {tab === "overview" && (
               <div className="trend-strip" aria-label="Eight-observation inventory trend">
-                <div><p className="section-kicker">Eight usable observations</p><h2>Included candidate trend</h2></div>
-                <div className="mini-bars">
-                  {facility.trend.map((point) => (
-                    <span key={point.observedAt} title={`${point.label}: ${point.count}`}><i style={{ height: `${Math.max(18, point.count / maxTrend * 100)}%` }} /><small>{point.label.replace(/^[A-Za-z]+ /, "")}</small></span>
-                  ))}
-                </div>
+                <div><p className="section-kicker">{facility.trend.filter((point) => point.usable).length} usable observations</p><h2>Included candidate trend</h2></div>
+                <TrendChart trend={facility.trend} />
               </div>
             )}
           </article>

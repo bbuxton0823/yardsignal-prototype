@@ -102,16 +102,29 @@ export function OpsShell() {
     count: id === "review" ? openReviewCount : id === "signals" ? draftSignalCount : id === "acquisitions" ? state.acquisitions.length : undefined,
   }));
 
+  function withViewTransition(update: () => void) {
+    const doc = document as Document & { startViewTransition?: (callback: () => void) => void };
+    if (typeof doc.startViewTransition === "function") {
+      doc.startViewTransition(update);
+    } else {
+      update();
+    }
+  }
+
   function navigate(nextView: OpsView) {
-    setView(nextView);
-    setWorkspaceFacilityId(null);
+    withViewTransition(() => {
+      setView(nextView);
+      setWorkspaceFacilityId(null);
+    });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function openFacility(facilityId: string) {
-    setState((current) => ({ ...current, activeFacilityId: facilityId }));
-    setView("facilities");
-    setWorkspaceFacilityId(facilityId);
+    withViewTransition(() => {
+      setState((current) => ({ ...current, activeFacilityId: facilityId }));
+      setView("facilities");
+      setWorkspaceFacilityId(facilityId);
+    });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
