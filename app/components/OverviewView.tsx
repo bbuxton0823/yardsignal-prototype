@@ -6,6 +6,7 @@ import {
   humanize,
   isObservationReviewable,
 } from "../lib/ops-helpers";
+import { CoverageMap } from "./CoverageMap";
 import { StatusTag } from "./StatusTag";
 
 type OverviewViewProps = {
@@ -65,6 +66,33 @@ export function OverviewView({ state, onNavigate, onOpenFacility }: OverviewView
           <strong>{usableObservations}/{state.facilities.length}</strong>
           <small>Approved demo observations</small>
         </article>
+      </div>
+
+      <div className="signal-chain" aria-label="Signal chain: how a capture becomes a customer record">
+        <div className="signal-chain__step">
+          <span className="signal-chain__index">01 · OBSERVED</span>
+          <strong>Rights-cleared capture</strong>
+          <p>Every record begins with a fictional acquisition whose rights state is tracked before anything is counted.</p>
+          <span className="signal-chain__count"><b>{state.acquisitions.length}</b> acquisition records</span>
+        </div>
+        <div className="signal-chain__step">
+          <span className="signal-chain__index">02 · REVIEWED</span>
+          <strong>Human-verified counts</strong>
+          <p>An analyst approves zone counts against the capture. Nothing enters the ledger on model output alone.</p>
+          <span className="signal-chain__count"><b>{usableObservations}</b> approved · {reviewItems.length} in queue</span>
+        </div>
+        <div className="signal-chain__step">
+          <span className="signal-chain__index">03 · SIGNALED</span>
+          <strong>Interpretation as a decision</strong>
+          <p>Signals carry their own approval gate, so an observation and its meaning are never the same act.</p>
+          <span className="signal-chain__count"><b>{state.signals.filter((signal) => signal.status === "approved").length}</b> approved · {draftSignals.length} draft</span>
+        </div>
+        <div className="signal-chain__step">
+          <span className="signal-chain__index">04 · DELIVERED</span>
+          <strong>Customer-scoped export</strong>
+          <p>Entitlements and rights checks decide exactly which fields a given customer may receive. Never imagery.</p>
+          <span className="signal-chain__count"><b>{state.exportJobs.length}</b> local exports generated</span>
+        </div>
       </div>
 
       <div className="split-workspace split-workspace--overview">
@@ -145,6 +173,17 @@ export function OverviewView({ state, onNavigate, onOpenFacility }: OverviewView
           </section>
         </aside>
       </div>
+
+      <article className="surface-panel map-panel" aria-labelledby="coverage-map-title">
+        <div className="section-heading">
+          <div>
+            <p className="section-kicker">Demonstration footprint</p>
+            <h2 id="coverage-map-title">Fictional coverage map</h2>
+          </div>
+          <button className="text-action" type="button" onClick={() => onNavigate("facilities")}>Open registry</button>
+        </div>
+        <CoverageMap facilities={state.facilities} onOpenFacility={onOpenFacility} />
+      </article>
     </section>
   );
 }
